@@ -40,7 +40,17 @@ export class AnthropicApiProvider implements ExecutionProvider {
       model,
       max_tokens: MAX_TOKENS,
       stream: true,
-      system: opts.systemPrompt ?? "",
+      // System prompt is sent as a structured block with cache_control so the
+      // API caches it across forks. The marker is silently ignored if the
+      // block falls below the per-model cacheable minimum (1024 tok on Sonnet,
+      // 4096 on Haiku). buildSystemPrompt() is sized to clear Sonnet's bar.
+      system: [
+        {
+          type: "text",
+          text: opts.systemPrompt ?? "",
+          cache_control: { type: "ephemeral" },
+        },
+      ],
       messages: [{ role: "user", content: opts.prompt }],
     };
 

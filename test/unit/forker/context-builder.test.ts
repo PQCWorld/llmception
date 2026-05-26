@@ -24,6 +24,18 @@ describe("ContextBuilder", () => {
 
       expect(prompt).toContain("2-4");
     });
+
+    it("is large enough to be cacheable by the Anthropic API", () => {
+      // Anthropic's prompt cache requires the cacheable block to be at least
+      // 1024 tokens on Sonnet (4096 on Haiku). cl100k averages ~4.5 char/tok
+      // for English; 5000 chars gives a comfortable buffer above 1024 tokens
+      // accounting for tokenizer drift between cl100k and the real Anthropic
+      // tokenizer. If this assertion starts failing, prompt edits have made
+      // the system prompt too short to cache and the Anthropic provider will
+      // pay full input price on every fork.
+      const prompt = ContextBuilder.buildSystemPrompt();
+      expect(prompt.length).toBeGreaterThanOrEqual(5000);
+    });
   });
 
   describe("buildAnswerPrompt()", () => {

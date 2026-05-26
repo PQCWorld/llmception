@@ -78,8 +78,8 @@ describe("ContextBuilder", () => {
 
       const context = ContextBuilder.buildDecisionContext(path);
 
-      expect(context).toContain("Previously decided:");
-      expect(context).toContain("1. Auth method: JWT");
+      expect(context).toContain("Prior decisions:");
+      expect(context).toContain("Auth method=JWT");
     });
 
     it("with multiple decisions formats correctly", () => {
@@ -91,10 +91,26 @@ describe("ContextBuilder", () => {
 
       const context = ContextBuilder.buildDecisionContext(path);
 
-      expect(context).toContain("Previously decided:");
-      expect(context).toContain("1. Auth method: JWT");
-      expect(context).toContain("2. Signing algorithm: RS256");
-      expect(context).toContain("3. Token expiry: 15 minutes");
+      expect(context).toContain("Prior decisions:");
+      expect(context).toContain("Auth method=JWT");
+      expect(context).toContain("Signing algorithm=RS256");
+      expect(context).toContain("Token expiry=15 minutes");
+      expect(context.split(";").length).toBe(3);
+    });
+
+    it("is shorter than the original prose format", () => {
+      const path: DecisionStep[] = [
+        { question: "Auth method", answer: "JWT" },
+        { question: "Signing algorithm", answer: "RS256" },
+        { question: "Token expiry", answer: "15 minutes" },
+      ];
+
+      const compact = ContextBuilder.buildDecisionContext(path);
+      const prose = `Previously decided:\n${path
+        .map((s, i) => `${i + 1}. ${s.question}: ${s.answer}`)
+        .join("\n")}`;
+
+      expect(compact.length).toBeLessThan(prose.length);
     });
   });
 
@@ -115,9 +131,9 @@ describe("ContextBuilder", () => {
         decisions,
       );
 
-      expect(result).toContain("Previously decided:");
-      expect(result).toContain("1. Framework: Express");
-      expect(result).toContain("2. Database: PostgreSQL");
+      expect(result).toContain("Prior decisions:");
+      expect(result).toContain("Framework=Express");
+      expect(result).toContain("Database=PostgreSQL");
       expect(result).toContain("Task: Build a REST API");
     });
 
@@ -128,7 +144,7 @@ describe("ContextBuilder", () => {
 
       const result = ContextBuilder.buildFullPrompt("Do the thing", decisions);
 
-      const contextIndex = result.indexOf("Previously decided:");
+      const contextIndex = result.indexOf("Prior decisions:");
       const taskIndex = result.indexOf("Task:");
       expect(contextIndex).toBeLessThan(taskIndex);
     });
